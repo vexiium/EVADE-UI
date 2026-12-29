@@ -35,19 +35,22 @@ local LocalPlayer      = Players.LocalPlayer
 -- theme
 ----------------------------------------------------------------------
 local THEME = {
-    panel    = Color3.fromRGB(19, 17, 24),   -- main surface
-    panel2   = Color3.fromRGB(24, 21, 30),   -- slightly raised
-    sidebar  = Color3.fromRGB(17, 15, 21),
-    active   = Color3.fromRGB(42, 37, 52),   -- active sidebar pill
-    accent   = Color3.fromRGB(221, 104, 155),-- flashware pink
-    accentDim= Color3.fromRGB(150, 74, 108),
-    txt      = Color3.fromRGB(236, 233, 242),
-    sub      = Color3.fromRGB(150, 146, 160),
-    dim      = Color3.fromRGB(110, 106, 122),
-    section  = Color3.fromRGB(120, 116, 132),
+    panel    = Color3.fromRGB(28, 21, 38),   -- main surface (purple)
+    panelTop = Color3.fromRGB(40, 29, 54),   -- gradient top (lighter purple)
+    panelBot = Color3.fromRGB(20, 15, 28),   -- gradient bottom
+    panel2   = Color3.fromRGB(38, 29, 50),   -- raised (dropdown/input)
+    sidebar  = Color3.fromRGB(22, 16, 30),
+    active   = Color3.fromRGB(54, 42, 72),   -- subtle raised
+    accent   = Color3.fromRGB(226, 112, 162),-- flashware pink
+    accentDim= Color3.fromRGB(150, 74, 110),
+    glow     = Color3.fromRGB(150, 90, 190),  -- purple rim glow
+    txt      = Color3.fromRGB(240, 236, 246),
+    sub      = Color3.fromRGB(162, 152, 176),
+    dim      = Color3.fromRGB(122, 112, 138),
+    section  = Color3.fromRGB(146, 134, 164),
     line     = Color3.fromRGB(255, 255, 255),-- used with high transparency
-    trackOff = Color3.fromRGB(58, 54, 68),
-    knob     = Color3.fromRGB(240, 238, 245),
+    trackOff = Color3.fromRGB(46, 38, 60),
+    knob     = Color3.fromRGB(242, 239, 247),
 }
 local FAST   = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SPRING = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -435,9 +438,9 @@ function Window:CreateTab(name, image)
     local btn = make("TextButton", { BackgroundColor3 = THEME.active, BackgroundTransparency = 1,
         AutoButtonColor = false, BorderSizePixel = 0, Text = "", Size = UDim2.new(1, 0, 0, 34),
         LayoutOrder = #self.tabs + 1 }, { corner(8) })
-    local ic = iconDot(THEME.sub, 7); ic.Position = UDim2.new(0, 12, 0.5, 0); ic.Parent = btn
+    local ic = iconDot(THEME.dim, 7); ic.Position = UDim2.new(0, 12, 0.5, 0); ic.Parent = btn
     local nameLbl = make("TextLabel", { Name = "TabName", BackgroundTransparency = 1, Text = name or "",
-        TextColor3 = THEME.sub, TextSize = 12.5, Font = FONTM, TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = THEME.dim, TextSize = 12.5, Font = FONTM, TextXAlignment = Enum.TextXAlignment.Left,
         Size = UDim2.new(1, -30, 1, 0), Position = UDim2.new(0, 28, 0, 0) })
     nameLbl.Parent = btn
     btn.Parent = self.sidebar
@@ -472,19 +475,23 @@ function Window:CreateTab(name, image)
     local function activate()
         for _, t in ipairs(self.tabs) do
             t.page.Visible = false
-            t.nameLabel.TextColor3 = THEME.sub
-            t.iconDot.BackgroundColor3 = THEME.sub
-            tween(t.button, FAST, { BackgroundTransparency = 1 })
+            t.nameLabel.TextColor3 = THEME.dim
+            t.iconDot.BackgroundColor3 = THEME.dim
         end
         page.Visible = true
         nameLbl.TextColor3 = THEME.txt
         ic.BackgroundColor3 = THEME.accent
-        tween(btn, FAST, { BackgroundTransparency = 0.55 })
         -- top bar pill reflects the active tab
         self.topPillLabel.Text = name or ""
         self.topPillDot.BackgroundColor3 = THEME.accent
     end
     btn.MouseButton1Click:Connect(activate)
+    btn.MouseEnter:Connect(function()
+        if not page.Visible then nameLbl.TextColor3 = THEME.sub end
+    end)
+    btn.MouseLeave:Connect(function()
+        if not page.Visible then nameLbl.TextColor3 = THEME.dim end
+    end)
 
     table.insert(self.tabs, tab)
     if #self.tabs == 1 then activate() end
@@ -610,9 +617,45 @@ function Library:CreateWindow(cfg)
     root.Parent = gui
 
     local main = make("Frame", { Name = "Main", BackgroundColor3 = THEME.panel,
-        BackgroundTransparency = 0.06, BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, 0),
-        ClipsDescendants = true }, { corner(12), stroke(THEME.line, 1, 0.85) })
+        BackgroundTransparency = 0.05, BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, 0),
+        ClipsDescendants = true }, {
+            corner(12),
+            make("UIGradient", {
+                Rotation = 90,
+                Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, THEME.panelTop),
+                    ColorSequenceKeypoint.new(0.55, THEME.panel),
+                    ColorSequenceKeypoint.new(1, THEME.panelBot),
+                }),
+            }),
+            stroke(THEME.glow, 1.5, 0.35),   -- purple rim glow
+        })
     main.Parent = root
+    -- faint twinkling sparkles in the background
+    local sparkle = make("Frame", { Name = "Sparkle", BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0), ClipsDescendants = true, ZIndex = 0 })
+    sparkle.Parent = main
+    do
+        local stars = {}
+        for _ = 1, 14 do
+            local s = math.random(2, 4)
+            local st = make("Frame", { BackgroundColor3 = Color3.fromRGB(230, 210, 245),
+                BorderSizePixel = 0, Size = UDim2.new(0, s, 0, s), ZIndex = 0,
+                Position = UDim2.new(math.random(), 0, math.random(), 0),
+                BackgroundTransparency = 0.6 + math.random() * 0.3 }, { corner(99) })
+            st.Parent = sparkle
+            stars[#stars + 1] = { o = st, base = st.BackgroundTransparency, ph = math.random() * 6.28 }
+        end
+        task.spawn(function()
+            while sparkle.Parent do
+                local t = os.clock()
+                for _, s in ipairs(stars) do
+                    s.o.BackgroundTransparency = math.clamp(s.base + math.sin(t * 1.5 + s.ph) * 0.25, 0.4, 0.95)
+                end
+                RunService.Heartbeat:Wait()
+            end
+        end)
+    end
 
     -- intro pop
     root.Size = UDim2.new(0, 610, 0, 392)
@@ -622,8 +665,10 @@ function Library:CreateWindow(cfg)
     -- top bar
     ----------------------------------------------------------------
     local bar = make("Frame", { Name = "Bar", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46) })
-    make("TextLabel", { Name = "Logo", BackgroundTransparency = 1, Text = (cfg.Name or "flashware"):lower(),
-        TextColor3 = THEME.txt, TextSize = 17, Font = FONTB, TextXAlignment = Enum.TextXAlignment.Left,
+    local logoText = tostring(cfg.Name or "flashware"):gsub("[^%a]", ""):lower()
+    if logoText == "" then logoText = "flashware" end
+    make("TextLabel", { Name = "Logo", BackgroundTransparency = 1, Text = logoText,
+        TextColor3 = THEME.txt, TextSize = 18, Font = FONTB, TextXAlignment = Enum.TextXAlignment.Left,
         Size = UDim2.new(0, 150, 1, 0), Position = UDim2.new(0, 18, 0, 0) }).Parent = bar
 
     -- active-tab pill (shows current tab, like Flashware's top sub-tab)
